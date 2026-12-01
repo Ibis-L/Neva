@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.assistant.orchestrator.PolicyGateTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-01T16:16:04.300Z" hostname="NEVAIGNISIS" time="0.074">
+  <properties/>
+  <testcase name="external data flowing to network egress asks ATTACKER_CONTROLLED" classname="com.assistant.orchestrator.PolicyGateTest" time="0.064"/>
+  <testcase name="literal user URL on web fetch is allowed" classname="com.assistant.orchestrator.PolicyGateTest" time="0.0"/>
+  <testcase name="kill switch denies immediately" classname="com.assistant.orchestrator.PolicyGateTest" time="0.001"/>
+  <testcase name="private data flowing to network egress asks EXFIL_RISK" classname="com.assistant.orchestrator.PolicyGateTest" time="0.003"/>
+  <testcase name="reversible action returns AllowWithUndo" classname="com.assistant.orchestrator.PolicyGateTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

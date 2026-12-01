@@ -1,0 +1,10 @@
+com.assistant.app-full-0 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\app\build\generated\res\pngs\full\debug
+com.assistant.app-updated_navigation_xml-1 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\app\build\generated\updated_navigation_xml\fullDebug
+com.assistant.app-packageFullDebugResources-2 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\app\build\intermediates\incremental\fullDebug\packageFullDebugResources\merged.dir
+com.assistant.app-packageFullDebugResources-3 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\app\build\intermediates\incremental\fullDebug\packageFullDebugResources\stripped.dir
+com.assistant.app-fullDebug-4 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\app\build\intermediates\merged_res\fullDebug\mergeFullDebugResources
+com.assistant.app-debug-5 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\app\src\debug\res
+com.assistant.app-full-6 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\app\src\full\res
+com.assistant.app-fullDebug-7 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\app\src\fullDebug\res
+com.assistant.app-main-8 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\app\src\main\res
+gradleHome-0 C:\Users\acer\.gradle

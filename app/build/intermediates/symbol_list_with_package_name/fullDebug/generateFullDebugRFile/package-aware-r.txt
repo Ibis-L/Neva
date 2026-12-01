@@ -1,0 +1,4 @@
+com.assistant.app
+string app_name
+xml data_extraction_rules
+xml network_security_config

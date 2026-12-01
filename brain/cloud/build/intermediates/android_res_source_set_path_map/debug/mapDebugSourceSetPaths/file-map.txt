@@ -1,0 +1,9 @@
+com.assistant.brain.cloud-pngs-0 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\brain\cloud\build\generated\res\pngs\debug
+com.assistant.brain.cloud-updated_navigation_xml-1 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\brain\cloud\build\generated\updated_navigation_xml\debug
+com.assistant.brain.cloud-mergeDebugResources-2 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\brain\cloud\build\intermediates\incremental\debug\mergeDebugResources\merged.dir
+com.assistant.brain.cloud-mergeDebugResources-3 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\brain\cloud\build\intermediates\incremental\debug\mergeDebugResources\stripped.dir
+com.assistant.brain.cloud-debug-4 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\brain\cloud\build\intermediates\merged_res\debug\mergeDebugResources
+com.assistant.brain.cloud-debug-5 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\brain\cloud\build\intermediates\packaged_res\debug\packageDebugResources
+com.assistant.brain.cloud-debug-6 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\brain\cloud\src\debug\res
+com.assistant.brain.cloud-main-7 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\brain\cloud\src\main\res
+gradleHome-0 C:\Users\acer\.gradle

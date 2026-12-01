@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.assistant.core.security.UntrustedWrapperTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-01T16:12:36.906Z" hostname="NEVAIGNISIS" time="0.077">
+  <properties/>
+  <testcase name="strips invisible chars and escapes closing tag" classname="com.assistant.core.security.UntrustedWrapperTest" time="0.069"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

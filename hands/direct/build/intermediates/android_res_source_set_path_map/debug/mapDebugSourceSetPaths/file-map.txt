@@ -1,0 +1,9 @@
+com.assistant.hands.direct-pngs-0 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\hands\direct\build\generated\res\pngs\debug
+com.assistant.hands.direct-updated_navigation_xml-1 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\hands\direct\build\generated\updated_navigation_xml\debug
+com.assistant.hands.direct-mergeDebugResources-2 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\hands\direct\build\intermediates\incremental\debug\mergeDebugResources\merged.dir
+com.assistant.hands.direct-mergeDebugResources-3 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\hands\direct\build\intermediates\incremental\debug\mergeDebugResources\stripped.dir
+com.assistant.hands.direct-debug-4 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\hands\direct\build\intermediates\merged_res\debug\mergeDebugResources
+com.assistant.hands.direct-debug-5 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\hands\direct\build\intermediates\packaged_res\debug\packageDebugResources
+com.assistant.hands.direct-debug-6 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\hands\direct\src\debug\res
+com.assistant.hands.direct-main-7 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\hands\direct\src\main\res
+gradleHome-0 C:\Users\acer\.gradle

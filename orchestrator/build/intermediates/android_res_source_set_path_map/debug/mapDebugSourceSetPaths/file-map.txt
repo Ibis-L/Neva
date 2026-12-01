@@ -1,0 +1,9 @@
+com.assistant.orchestrator-pngs-0 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\orchestrator\build\generated\res\pngs\debug
+com.assistant.orchestrator-updated_navigation_xml-1 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\orchestrator\build\generated\updated_navigation_xml\debug
+com.assistant.orchestrator-mergeDebugResources-2 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\orchestrator\build\intermediates\incremental\debug\mergeDebugResources\merged.dir
+com.assistant.orchestrator-mergeDebugResources-3 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\orchestrator\build\intermediates\incremental\debug\mergeDebugResources\stripped.dir
+com.assistant.orchestrator-debug-4 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\orchestrator\build\intermediates\merged_res\debug\mergeDebugResources
+com.assistant.orchestrator-debug-5 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\orchestrator\build\intermediates\packaged_res\debug\packageDebugResources
+com.assistant.orchestrator-debug-6 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\orchestrator\src\debug\res
+com.assistant.orchestrator-main-7 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\orchestrator\src\main\res
+gradleHome-0 C:\Users\acer\.gradle
