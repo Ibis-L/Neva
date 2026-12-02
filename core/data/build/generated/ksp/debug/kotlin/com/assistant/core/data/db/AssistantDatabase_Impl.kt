@@ -59,9 +59,13 @@ public class AssistantDatabase_Impl : AssistantDatabase() {
     LlmUsageDao_Impl(this)
   }
 
+  private val _activityDao: Lazy<ActivityDao> = lazy {
+    ActivityDao_Impl(this)
+  }
+
   protected override fun createOpenDelegate(): RoomOpenDelegate {
-    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(1,
-        "33d1f610515e4d5aaf0e367fb63435bc", "02af4c60f75571c47408093a2be5a59e") {
+    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(2,
+        "53abf98a1e9ec416f2a7659864b7fc11", "b0fc9dfda397ab15048ab604446ee23a") {
       public override fun createAllTables(connection: SQLiteConnection) {
         connection.execSQL("CREATE TABLE IF NOT EXISTS `tasks` (`id` TEXT NOT NULL, `user_prompt` TEXT NOT NULL, `status` TEXT NOT NULL, `replan_count` INTEGER NOT NULL, `budget_json` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`))")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `plan_steps` (`id` TEXT NOT NULL, `task_id` TEXT NOT NULL, `order_index` INTEGER NOT NULL, `kind` TEXT NOT NULL, `tool_name` TEXT NOT NULL, `args_template_json` TEXT NOT NULL, `args_template_hash` TEXT NOT NULL, `depends_on_json` TEXT NOT NULL, `risk_tier` TEXT NOT NULL, `status` TEXT NOT NULL, `idempotency_key` TEXT NOT NULL, `intent_json` TEXT, `evidence_json` TEXT, `error_code` TEXT, `attempt_count` INTEGER NOT NULL, `output_value_id` TEXT, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`task_id`) REFERENCES `tasks`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
@@ -78,8 +82,15 @@ public class AssistantDatabase_Impl : AssistantDatabase() {
         connection.execSQL("CREATE TABLE IF NOT EXISTS `reminders` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `trigger_at` INTEGER NOT NULL, `status` TEXT NOT NULL, `idempotency_key` TEXT NOT NULL, `undo_until` INTEGER, `work_name` TEXT NOT NULL, PRIMARY KEY(`id`))")
         connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_reminders_idempotency_key` ON `reminders` (`idempotency_key`)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `llm_usage` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `task_id` TEXT, `role` TEXT NOT NULL, `provider` TEXT NOT NULL, `model` TEXT NOT NULL, `tokens_in` INTEGER NOT NULL, `tokens_out` INTEGER NOT NULL, `cost_micros` INTEGER NOT NULL, `latency_ms` INTEGER NOT NULL, `ts` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `activity_events` (`id` TEXT NOT NULL, `ts` INTEGER NOT NULL, `source` TEXT NOT NULL, `app` TEXT NOT NULL, `kind` TEXT NOT NULL, `ref` TEXT NOT NULL, `sensitivity` TEXT NOT NULL, `sessionised` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_activity_events_ts` ON `activity_events` (`ts`)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_activity_events_app_ts` ON `activity_events` (`app`, `ts`)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `activity_sessions` (`id` TEXT NOT NULL, `start_ts` INTEGER NOT NULL, `end_ts` INTEGER NOT NULL, `app` TEXT NOT NULL, `category` TEXT NOT NULL, `title` TEXT NOT NULL, `place` TEXT, `task_id` TEXT, PRIMARY KEY(`id`))")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_activity_sessions_start_ts` ON `activity_sessions` (`start_ts`)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_activity_sessions_app_start_ts` ON `activity_sessions` (`app`, `start_ts`)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `activity_days` (`date` TEXT NOT NULL, `summary` TEXT NOT NULL, `screen_time_ms` INTEGER NOT NULL, `top_apps_json` TEXT NOT NULL, `done_json` TEXT NOT NULL, `open_json` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`date`))")
         connection.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
-        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '33d1f610515e4d5aaf0e367fb63435bc')")
+        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '53abf98a1e9ec416f2a7659864b7fc11')")
       }
 
       public override fun dropAllTables(connection: SQLiteConnection) {
@@ -92,6 +103,9 @@ public class AssistantDatabase_Impl : AssistantDatabase() {
         connection.execSQL("DROP TABLE IF EXISTS `memories`")
         connection.execSQL("DROP TABLE IF EXISTS `reminders`")
         connection.execSQL("DROP TABLE IF EXISTS `llm_usage`")
+        connection.execSQL("DROP TABLE IF EXISTS `activity_events`")
+        connection.execSQL("DROP TABLE IF EXISTS `activity_sessions`")
+        connection.execSQL("DROP TABLE IF EXISTS `activity_days`")
       }
 
       public override fun onCreate(connection: SQLiteConnection) {
@@ -430,6 +444,105 @@ public class AssistantDatabase_Impl : AssistantDatabase() {
               | Found:
               |""".trimMargin() + _existingLlmUsage)
         }
+        val _columnsActivityEvents: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsActivityEvents.put("id", TableInfo.Column("id", "TEXT", true, 1, null,
+            TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivityEvents.put("ts", TableInfo.Column("ts", "INTEGER", true, 0, null,
+            TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivityEvents.put("source", TableInfo.Column("source", "TEXT", true, 0, null,
+            TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivityEvents.put("app", TableInfo.Column("app", "TEXT", true, 0, null,
+            TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivityEvents.put("kind", TableInfo.Column("kind", "TEXT", true, 0, null,
+            TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivityEvents.put("ref", TableInfo.Column("ref", "TEXT", true, 0, null,
+            TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivityEvents.put("sensitivity", TableInfo.Column("sensitivity", "TEXT", true, 0,
+            null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivityEvents.put("sessionised", TableInfo.Column("sessionised", "INTEGER", true,
+            0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysActivityEvents: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesActivityEvents: MutableSet<TableInfo.Index> = mutableSetOf()
+        _indicesActivityEvents.add(TableInfo.Index("index_activity_events_ts", false, listOf("ts"),
+            listOf("ASC")))
+        _indicesActivityEvents.add(TableInfo.Index("index_activity_events_app_ts", false,
+            listOf("app", "ts"), listOf("ASC", "ASC")))
+        val _infoActivityEvents: TableInfo = TableInfo("activity_events", _columnsActivityEvents,
+            _foreignKeysActivityEvents, _indicesActivityEvents)
+        val _existingActivityEvents: TableInfo = read(connection, "activity_events")
+        if (!_infoActivityEvents.equals(_existingActivityEvents)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |activity_events(com.assistant.core.data.db.ActivityEventEntity).
+              | Expected:
+              |""".trimMargin() + _infoActivityEvents + """
+              |
+              | Found:
+              |""".trimMargin() + _existingActivityEvents)
+        }
+        val _columnsActivitySessions: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsActivitySessions.put("id", TableInfo.Column("id", "TEXT", true, 1, null,
+            TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivitySessions.put("start_ts", TableInfo.Column("start_ts", "INTEGER", true, 0,
+            null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivitySessions.put("end_ts", TableInfo.Column("end_ts", "INTEGER", true, 0, null,
+            TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivitySessions.put("app", TableInfo.Column("app", "TEXT", true, 0, null,
+            TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivitySessions.put("category", TableInfo.Column("category", "TEXT", true, 0, null,
+            TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivitySessions.put("title", TableInfo.Column("title", "TEXT", true, 0, null,
+            TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivitySessions.put("place", TableInfo.Column("place", "TEXT", false, 0, null,
+            TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivitySessions.put("task_id", TableInfo.Column("task_id", "TEXT", false, 0, null,
+            TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysActivitySessions: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesActivitySessions: MutableSet<TableInfo.Index> = mutableSetOf()
+        _indicesActivitySessions.add(TableInfo.Index("index_activity_sessions_start_ts", false,
+            listOf("start_ts"), listOf("ASC")))
+        _indicesActivitySessions.add(TableInfo.Index("index_activity_sessions_app_start_ts", false,
+            listOf("app", "start_ts"), listOf("ASC", "ASC")))
+        val _infoActivitySessions: TableInfo = TableInfo("activity_sessions",
+            _columnsActivitySessions, _foreignKeysActivitySessions, _indicesActivitySessions)
+        val _existingActivitySessions: TableInfo = read(connection, "activity_sessions")
+        if (!_infoActivitySessions.equals(_existingActivitySessions)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |activity_sessions(com.assistant.core.data.db.ActivitySessionEntity).
+              | Expected:
+              |""".trimMargin() + _infoActivitySessions + """
+              |
+              | Found:
+              |""".trimMargin() + _existingActivitySessions)
+        }
+        val _columnsActivityDays: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsActivityDays.put("date", TableInfo.Column("date", "TEXT", true, 1, null,
+            TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivityDays.put("summary", TableInfo.Column("summary", "TEXT", true, 0, null,
+            TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivityDays.put("screen_time_ms", TableInfo.Column("screen_time_ms", "INTEGER",
+            true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivityDays.put("top_apps_json", TableInfo.Column("top_apps_json", "TEXT", true, 0,
+            null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivityDays.put("done_json", TableInfo.Column("done_json", "TEXT", true, 0, null,
+            TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivityDays.put("open_json", TableInfo.Column("open_json", "TEXT", true, 0, null,
+            TableInfo.CREATED_FROM_ENTITY))
+        _columnsActivityDays.put("updated_at", TableInfo.Column("updated_at", "INTEGER", true, 0,
+            null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysActivityDays: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesActivityDays: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoActivityDays: TableInfo = TableInfo("activity_days", _columnsActivityDays,
+            _foreignKeysActivityDays, _indicesActivityDays)
+        val _existingActivityDays: TableInfo = read(connection, "activity_days")
+        if (!_infoActivityDays.equals(_existingActivityDays)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |activity_days(com.assistant.core.data.db.ActivityDayEntity).
+              | Expected:
+              |""".trimMargin() + _infoActivityDays + """
+              |
+              | Found:
+              |""".trimMargin() + _existingActivityDays)
+        }
         return RoomOpenDelegate.ValidationResult(true, null)
       }
     }
@@ -441,12 +554,13 @@ public class AssistantDatabase_Impl : AssistantDatabase() {
     val _viewTables: MutableMap<String, Set<String>> = mutableMapOf()
     return InvalidationTracker(this, _shadowTablesMap, _viewTables, "tasks", "plan_steps",
         "step_values", "approvals", "audit_logs", "audit_checkpoints", "memories", "reminders",
-        "llm_usage")
+        "llm_usage", "activity_events", "activity_sessions", "activity_days")
   }
 
   public override fun clearAllTables() {
     super.performClear(true, "tasks", "plan_steps", "step_values", "approvals", "audit_logs",
-        "audit_checkpoints", "memories", "reminders", "llm_usage")
+        "audit_checkpoints", "memories", "reminders", "llm_usage", "activity_events",
+        "activity_sessions", "activity_days")
   }
 
   protected override fun getRequiredTypeConverterClasses(): Map<KClass<*>, List<KClass<*>>> {
@@ -459,6 +573,7 @@ public class AssistantDatabase_Impl : AssistantDatabase() {
     _typeConvertersMap.put(MemoryDao::class, MemoryDao_Impl.getRequiredConverters())
     _typeConvertersMap.put(ReminderDao::class, ReminderDao_Impl.getRequiredConverters())
     _typeConvertersMap.put(LlmUsageDao::class, LlmUsageDao_Impl.getRequiredConverters())
+    _typeConvertersMap.put(ActivityDao::class, ActivityDao_Impl.getRequiredConverters())
     return _typeConvertersMap
   }
 
@@ -489,4 +604,6 @@ public class AssistantDatabase_Impl : AssistantDatabase() {
   public override fun reminderDao(): ReminderDao = _reminderDao.value
 
   public override fun llmUsageDao(): LlmUsageDao = _llmUsageDao.value
+
+  public override fun activityDao(): ActivityDao = _activityDao.value
 }

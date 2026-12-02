@@ -2,12 +2,14 @@ package com.assistant.core.data.di
 
 import android.content.Context
 import androidx.room.Room
+import com.assistant.core.data.db.ActivityDao
 import com.assistant.core.data.db.ApprovalDao
 import com.assistant.core.data.db.AssistantDatabase
 import com.assistant.core.data.db.AuditDao
 import com.assistant.core.data.db.FtsSetup
 import com.assistant.core.data.db.LlmUsageDao
 import com.assistant.core.data.db.MemoryDao
+import com.assistant.core.data.db.Migrations
 import com.assistant.core.data.db.ReminderDao
 import com.assistant.core.data.db.StepDao
 import com.assistant.core.data.db.TaskDao
@@ -43,6 +45,7 @@ object DataModule {
             "assistant_encrypted.db",
         )
             .openHelperFactory(factory)
+            .addMigrations(Migrations.MIGRATION_1_2)
             .addCallback(FtsSetup.callback)
             .build()
             .also { passphrase.fill(0) }
@@ -56,6 +59,7 @@ object DataModule {
     @Provides fun provideMemoryDao(db: AssistantDatabase): MemoryDao = db.memoryDao()
     @Provides fun provideReminderDao(db: AssistantDatabase): ReminderDao = db.reminderDao()
     @Provides fun provideLlmUsageDao(db: AssistantDatabase): LlmUsageDao = db.llmUsageDao()
+    @Provides fun provideActivityDao(db: AssistantDatabase): ActivityDao = db.activityDao()
 }
 
 @Module

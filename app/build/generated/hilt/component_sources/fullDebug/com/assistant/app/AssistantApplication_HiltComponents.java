@@ -2,14 +2,18 @@ package com.assistant.app;
 
 import androidx.hilt.work.HiltWrapper_WorkerFactoryModule;
 import com.assistant.app.ui.AssistantViewModel_HiltModules;
+import com.assistant.app.work.DreamingWorker_HiltModule;
 import com.assistant.app.work.ReminderWorker_HiltModule;
+import com.assistant.app.work.SessioniseWorker_HiltModule;
 import com.assistant.app.work.WorkBindingsModule;
 import com.assistant.brain.cloud.CloudBindingsModule;
 import com.assistant.brain.cloud.CloudNetworkModule;
 import com.assistant.core.data.di.DataBindingsModule;
 import com.assistant.core.data.di.DataModule;
+import com.assistant.governor.GovernorBindingsModule;
 import com.assistant.hands.direct.di.HandsBindingsModule;
 import com.assistant.hands.direct.di.HandsProvidesModule;
+import com.assistant.senses.AssistantNotificationListener_GeneratedInjector;
 import dagger.Binds;
 import dagger.Component;
 import dagger.Module;
@@ -141,11 +145,14 @@ public final class AssistantApplication_HiltComponents {
           CloudNetworkModule.class,
           DataBindingsModule.class,
           DataModule.class,
+          DreamingWorker_HiltModule.class,
+          GovernorBindingsModule.class,
           HandsBindingsModule.class,
           HandsProvidesModule.class,
           HiltWrapper_FragmentGetContextFix_FragmentGetContextFixModule.class,
           HiltWrapper_WorkerFactoryModule.class,
           ReminderWorker_HiltModule.class,
+          SessioniseWorker_HiltModule.class,
           WorkBindingsModule.class
       }
   )
@@ -161,7 +168,8 @@ public final class AssistantApplication_HiltComponents {
 
   @Subcomponent
   @ServiceScoped
-  public abstract static class ServiceC implements ServiceComponent,
+  public abstract static class ServiceC implements AssistantNotificationListener_GeneratedInjector,
+      ServiceComponent,
       GeneratedComponent {
     @Subcomponent.Builder
     abstract interface Builder extends ServiceComponentBuilder {

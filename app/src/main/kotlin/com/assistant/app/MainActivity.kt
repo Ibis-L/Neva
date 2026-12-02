@@ -15,8 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.StopCircle
@@ -45,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -84,14 +86,14 @@ fun AssistantRootScreen(
     val killState by vm.killState.collectAsState()
 
     DisposableEffect(tab) {
-        onFlagSecure(tab == 2 || tab == 3)
+        onFlagSecure(tab == 3 || tab == 4)
         onDispose { }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Phone AI Assistant (Part 1)") },
+                title = { Text("Phone AI Assistant") },
                 actions = {
                     if (killState.active) {
                         OutlinedButton(onClick = { vm.rearmKillSwitch() }) {
@@ -114,24 +116,30 @@ fun AssistantRootScreen(
                 NavigationBarItem(
                     selected = tab == 0,
                     onClick = { tab = 0 },
-                    icon = { Icon(Icons.Default.Chat, contentDescription = null) },
+                    icon = { Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null) },
                     label = { Text("Chat") },
                 )
                 NavigationBarItem(
                     selected = tab == 1,
                     onClick = { tab = 1 },
                     icon = { Icon(Icons.Default.Checklist, contentDescription = null) },
-                    label = { Text("Checklist") },
+                    label = { Text("Plan") },
                 )
                 NavigationBarItem(
                     selected = tab == 2,
                     onClick = { tab = 2 },
-                    icon = { Icon(Icons.Default.Security, contentDescription = null) },
-                    label = { Text("Audit") },
+                    icon = { Icon(Icons.Default.Insights, contentDescription = null) },
+                    label = { Text("Activity") },
                 )
                 NavigationBarItem(
                     selected = tab == 3,
                     onClick = { tab = 3 },
+                    icon = { Icon(Icons.Default.Security, contentDescription = null) },
+                    label = { Text("Audit") },
+                )
+                NavigationBarItem(
+                    selected = tab == 4,
+                    onClick = { tab = 4 },
                     icon = { Icon(Icons.Default.Settings, contentDescription = null) },
                     label = { Text("Settings") },
                 )
@@ -152,8 +160,9 @@ fun AssistantRootScreen(
             when (tab) {
                 0 -> ChatTab(vm)
                 1 -> ChecklistTab(vm)
-                2 -> AuditTab(vm)
-                3 -> SettingsTab(vm)
+                2 -> ActivityTab(vm)
+                3 -> AuditTab(vm)
+                4 -> SettingsTab(vm)
             }
         }
     }
@@ -235,6 +244,68 @@ private fun ChecklistTab(vm: AssistantViewModel) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ActivityTab(vm: AssistantViewModel) {
+    val context = LocalContext.current
+    val energyState by vm.energyState.collectAsState()
+    val report by vm.dailyReport.collectAsState()
+
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text("Energy Governor: $energyState", fontWeight = FontWeight.Bold)
+                Text(
+                    "Usage Access: ${if (vm.hasUsageAccess()) "Granted" else "Not granted"} | " +
+                        "Notifications: ${if (vm.hasNotificationAccess()) "Granted" else "Not granted"}",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!vm.hasUsageAccess()) {
+                        OutlinedButton(onClick = { context.startActivity(vm.usageAccessIntent()) }) {
+                            Text("Grant Usage")
+                        }
+                    }
+                    if (!vm.hasNotificationAccess()) {
+                        OutlinedButton(onClick = { context.startActivity(vm.notificationAccessIntent()) }) {
+                            Text("Grant Notif")
+                        }
+                    }
+                    Button(onClick = { vm.refreshActivityReport() }) {
+                        Text("Sync & Report")
+                    }
+                }
+            }
+        }
+
+        report?.let { r ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text("Daily Report (${r.date})", fontWeight = FontWeight.Bold)
+                    Text(r.summary, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(6.dp))
+                    r.categoryBreakdownMs.forEach { (cat, ms) ->
+                        Text("$cat: ${ms / 60_000} min", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(r.topApps, key = { it.app }) { app ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(app.app.substringAfterLast('.'), fontWeight = FontWeight.Medium)
+                            Text("${app.durationMs / 60_000}m (${app.category})")
+                        }
+                    }
+                }
+            }
+        } ?: Text("Tap 'Sync & Report' to build today's activity timeline.")
     }
 }
 

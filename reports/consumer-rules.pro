@@ -1,0 +1,1 @@
+# Keep reports serialization models

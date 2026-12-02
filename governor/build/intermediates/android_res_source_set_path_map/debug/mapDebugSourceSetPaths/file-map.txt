@@ -1,0 +1,9 @@
+com.assistant.governor-pngs-0 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\governor\build\generated\res\pngs\debug
+com.assistant.governor-updated_navigation_xml-1 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\governor\build\generated\updated_navigation_xml\debug
+com.assistant.governor-mergeDebugResources-2 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\governor\build\intermediates\incremental\debug\mergeDebugResources\merged.dir
+com.assistant.governor-mergeDebugResources-3 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\governor\build\intermediates\incremental\debug\mergeDebugResources\stripped.dir
+com.assistant.governor-debug-4 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\governor\build\intermediates\merged_res\debug\mergeDebugResources
+com.assistant.governor-debug-5 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\governor\build\intermediates\packaged_res\debug\packageDebugResources
+com.assistant.governor-debug-6 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\governor\src\debug\res
+com.assistant.governor-main-7 C:\Users\acer\OneDrive\Desktop\Assistant_Phone\governor\src\main\res
+gradleHome-0 C:\Users\acer\.gradle

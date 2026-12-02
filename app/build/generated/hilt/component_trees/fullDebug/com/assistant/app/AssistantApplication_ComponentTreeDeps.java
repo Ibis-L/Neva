@@ -22,14 +22,18 @@ import hilt_aggregated_deps._com_assistant_app_AssistantApplication_GeneratedInj
 import hilt_aggregated_deps._com_assistant_app_MainActivity_GeneratedInjector;
 import hilt_aggregated_deps._com_assistant_app_ui_AssistantViewModel_HiltModules_BindsModule;
 import hilt_aggregated_deps._com_assistant_app_ui_AssistantViewModel_HiltModules_KeyModule;
+import hilt_aggregated_deps._com_assistant_app_work_DreamingWorker_HiltModule;
 import hilt_aggregated_deps._com_assistant_app_work_ReminderWorker_HiltModule;
+import hilt_aggregated_deps._com_assistant_app_work_SessioniseWorker_HiltModule;
 import hilt_aggregated_deps._com_assistant_app_work_WorkBindingsModule;
 import hilt_aggregated_deps._com_assistant_brain_cloud_CloudBindingsModule;
 import hilt_aggregated_deps._com_assistant_brain_cloud_CloudNetworkModule;
 import hilt_aggregated_deps._com_assistant_core_data_di_DataBindingsModule;
 import hilt_aggregated_deps._com_assistant_core_data_di_DataModule;
+import hilt_aggregated_deps._com_assistant_governor_GovernorBindingsModule;
 import hilt_aggregated_deps._com_assistant_hands_direct_di_HandsBindingsModule;
 import hilt_aggregated_deps._com_assistant_hands_direct_di_HandsProvidesModule;
+import hilt_aggregated_deps._com_assistant_senses_AssistantNotificationListener_GeneratedInjector;
 import hilt_aggregated_deps._dagger_hilt_android_flags_FragmentGetContextFix_FragmentGetContextFixEntryPoint;
 import hilt_aggregated_deps._dagger_hilt_android_flags_HiltWrapper_FragmentGetContextFix_FragmentGetContextFixModule;
 import hilt_aggregated_deps._dagger_hilt_android_internal_lifecycle_DefaultViewModelFactories_ActivityEntryPoint;
@@ -75,14 +79,18 @@ import hilt_aggregated_deps._dagger_hilt_android_internal_modules_HiltWrapper_Ac
         _com_assistant_app_MainActivity_GeneratedInjector.class,
         _com_assistant_app_ui_AssistantViewModel_HiltModules_BindsModule.class,
         _com_assistant_app_ui_AssistantViewModel_HiltModules_KeyModule.class,
+        _com_assistant_app_work_DreamingWorker_HiltModule.class,
         _com_assistant_app_work_ReminderWorker_HiltModule.class,
+        _com_assistant_app_work_SessioniseWorker_HiltModule.class,
         _com_assistant_app_work_WorkBindingsModule.class,
         _com_assistant_brain_cloud_CloudBindingsModule.class,
         _com_assistant_brain_cloud_CloudNetworkModule.class,
         _com_assistant_core_data_di_DataBindingsModule.class,
         _com_assistant_core_data_di_DataModule.class,
+        _com_assistant_governor_GovernorBindingsModule.class,
         _com_assistant_hands_direct_di_HandsBindingsModule.class,
         _com_assistant_hands_direct_di_HandsProvidesModule.class,
+        _com_assistant_senses_AssistantNotificationListener_GeneratedInjector.class,
         _dagger_hilt_android_flags_FragmentGetContextFix_FragmentGetContextFixEntryPoint.class,
         _dagger_hilt_android_flags_HiltWrapper_FragmentGetContextFix_FragmentGetContextFixModule.class,
         _dagger_hilt_android_internal_lifecycle_DefaultViewModelFactories_ActivityEntryPoint.class,

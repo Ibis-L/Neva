@@ -57,6 +57,9 @@ dependencies {
     implementation(project(":brain:cloud"))
     implementation(project(":orchestrator"))
     implementation(project(":hands:direct"))
+    implementation(project(":senses"))
+    implementation(project(":governor"))
+    implementation(project(":reports"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.assistant.reports.SessioniserTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-02T17:43:43.793Z" hostname="NEVAIGNISIS" time="1.989">
+  <properties/>
+  <testcase name="merges foreground and background events into classified sessions" classname="com.assistant.reports.SessioniserTest" time="1.983"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

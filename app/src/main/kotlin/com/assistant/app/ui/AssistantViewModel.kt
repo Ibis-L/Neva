@@ -1,5 +1,7 @@
 package com.assistant.app.ui
 
+import android.content.Context
+import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.assistant.brain.cloud.provider.CloudProviderKind
@@ -13,13 +15,21 @@ import com.assistant.core.data.db.PlanStepEntity
 import com.assistant.core.data.db.StepDao
 import com.assistant.core.data.db.TaskDao
 import com.assistant.core.data.db.TaskEntity
+import com.assistant.core.model.EnergyState
 import com.assistant.core.model.TaskId
 import com.assistant.core.security.KillState
 import com.assistant.core.security.KillSwitch
 import com.assistant.core.security.TinkVault
+import com.assistant.governor.EnergyGovernorImpl
 import com.assistant.orchestrator.ApprovalService
 import com.assistant.orchestrator.OrchestratorEngine
+import com.assistant.reports.DailyReport
+import com.assistant.reports.DailyReportBuilder
+import com.assistant.reports.Sessioniser
+import com.assistant.senses.AssistantNotificationListener
+import com.assistant.senses.UsageStatsCollector
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +42,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AssistantViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val orchestrator: OrchestratorEngine,
     private val approvalService: ApprovalService,
     private val taskDao: TaskDao,
@@ -41,9 +52,14 @@ class AssistantViewModel @Inject constructor(
     private val auditVerifier: AuditVerifier,
     private val killSwitch: KillSwitch,
     private val vault: TinkVault,
+    private val governor: EnergyGovernorImpl,
+    private val usageStatsCollector: UsageStatsCollector,
+    private val sessioniser: Sessioniser,
+    private val reportBuilder: DailyReportBuilder,
 ) : ViewModel() {
 
     val killState: StateFlow<KillState> = killSwitch.state
+    val energyState: StateFlow<EnergyState> = governor.state
     val tasks: StateFlow<List<TaskEntity>> = taskDao.observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val pendingApprovals: StateFlow<List<ApprovalEntity>> = approvalDao.observePending()
@@ -60,6 +76,23 @@ class AssistantViewModel @Inject constructor(
 
     private val _verifyResult = MutableStateFlow<AuditVerifyResult?>(null)
     val verifyResult: StateFlow<AuditVerifyResult?> = _verifyResult.asStateFlow()
+
+    private val _dailyReport = MutableStateFlow<DailyReport?>(null)
+    val dailyReport: StateFlow<DailyReport?> = _dailyReport.asStateFlow()
+
+    fun refreshActivityReport() {
+        viewModelScope.launch {
+            governor.markAwakeActivity()
+            usageStatsCollector.collectSinceLastSync()
+            sessioniser.sessionisePending()
+            _dailyReport.value = reportBuilder.buildAndSave()
+        }
+    }
+
+    fun hasUsageAccess(): Boolean = usageStatsCollector.hasUsageAccess()
+    fun hasNotificationAccess(): Boolean = AssistantNotificationListener.isEnabled(appContext)
+    fun usageAccessIntent(): Intent = usageStatsCollector.usageAccessSettingsIntent()
+    fun notificationAccessIntent(): Intent = AssistantNotificationListener.settingsIntent()
 
     fun submitPrompt(prompt: String) {
         if (prompt.isBlank()) return

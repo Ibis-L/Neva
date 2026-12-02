@@ -3,6 +3,7 @@ package com.assistant.app
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.assistant.app.work.GovernorWorkScheduler
 import com.assistant.orchestrator.TaskRecoveryManager
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +17,7 @@ class AssistantApplication : Application(), Configuration.Provider {
 
     @Inject lateinit var workerFactory: HiltWorkerFactory
     @Inject lateinit var recoveryManager: TaskRecoveryManager
+    @Inject lateinit var governorWorkScheduler: GovernorWorkScheduler
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -26,6 +28,7 @@ class AssistantApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        governorWorkScheduler.schedulePeriodicJobs()
         appScope.launch {
             runCatching { recoveryManager.recoverOnLaunch() }
         }

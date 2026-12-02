@@ -14,8 +14,11 @@ import androidx.room.RoomDatabase
         MemoryEntity::class,
         ReminderEntity::class,
         LlmUsageEntity::class,
+        ActivityEventEntity::class,
+        ActivitySessionEntity::class,
+        ActivityDayEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class AssistantDatabase : RoomDatabase() {
@@ -27,4 +30,5 @@ abstract class AssistantDatabase : RoomDatabase() {
     abstract fun memoryDao(): MemoryDao
     abstract fun reminderDao(): ReminderDao
     abstract fun llmUsageDao(): LlmUsageDao
+    abstract fun activityDao(): ActivityDao
 }

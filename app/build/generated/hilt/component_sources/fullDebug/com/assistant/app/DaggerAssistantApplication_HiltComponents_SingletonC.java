@@ -16,8 +16,13 @@ import com.assistant.app.ui.AssistantViewModel;
 import com.assistant.app.ui.AssistantViewModel_HiltModules;
 import com.assistant.app.ui.AssistantViewModel_HiltModules_BindsModule_Binds_LazyMapKey;
 import com.assistant.app.ui.AssistantViewModel_HiltModules_KeyModule_Provide_LazyMapKey;
+import com.assistant.app.work.DreamingWorker;
+import com.assistant.app.work.DreamingWorker_AssistedFactory;
+import com.assistant.app.work.GovernorWorkScheduler;
 import com.assistant.app.work.ReminderWorker;
 import com.assistant.app.work.ReminderWorker_AssistedFactory;
+import com.assistant.app.work.SessioniseWorker;
+import com.assistant.app.work.SessioniseWorker_AssistedFactory;
 import com.assistant.app.work.WorkReminderScheduler;
 import com.assistant.brain.cloud.BudgetTracker;
 import com.assistant.brain.cloud.CloudModelRouter;
@@ -25,6 +30,7 @@ import com.assistant.brain.cloud.CloudNetworkModule_ProvideKtorClientFactory;
 import com.assistant.brain.cloud.CloudNetworkModule_ProvideOkHttpClientFactory;
 import com.assistant.core.data.audit.AuditAppender;
 import com.assistant.core.data.audit.AuditVerifier;
+import com.assistant.core.data.db.ActivityDao;
 import com.assistant.core.data.db.ApprovalDao;
 import com.assistant.core.data.db.AssistantDatabase;
 import com.assistant.core.data.db.AuditDao;
@@ -34,6 +40,7 @@ import com.assistant.core.data.db.ReminderDao;
 import com.assistant.core.data.db.StepDao;
 import com.assistant.core.data.db.TaskDao;
 import com.assistant.core.data.db.ValueDao;
+import com.assistant.core.data.di.DataModule_ProvideActivityDaoFactory;
 import com.assistant.core.data.di.DataModule_ProvideApprovalDaoFactory;
 import com.assistant.core.data.di.DataModule_ProvideAuditDaoFactory;
 import com.assistant.core.data.di.DataModule_ProvideDatabaseFactory;
@@ -51,6 +58,8 @@ import com.assistant.core.security.KeystoreKeyManager;
 import com.assistant.core.security.KillSwitch;
 import com.assistant.core.security.TaskRegistry;
 import com.assistant.core.security.TinkVault;
+import com.assistant.governor.AndroidDeviceTelemetry;
+import com.assistant.governor.EnergyGovernorImpl;
 import com.assistant.hands.direct.calendar.CalendarReadTool;
 import com.assistant.hands.direct.di.HandsProvidesModule_ProvideClockFactory;
 import com.assistant.hands.direct.memory.MemorySaveTool;
@@ -67,6 +76,12 @@ import com.assistant.orchestrator.PolicyGate;
 import com.assistant.orchestrator.QuarantinedReader;
 import com.assistant.orchestrator.Renderer;
 import com.assistant.orchestrator.TaskRecoveryManager;
+import com.assistant.reports.DailyReportBuilder;
+import com.assistant.reports.Sessioniser;
+import com.assistant.senses.AssistantNotificationListener;
+import com.assistant.senses.AssistantNotificationListener_MembersInjector;
+import com.assistant.senses.SensorEventBus;
+import com.assistant.senses.UsageStatsCollector;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import dagger.hilt.android.ActivityRetainedLifecycle;
 import dagger.hilt.android.ViewModelLifecycle;
@@ -86,6 +101,7 @@ import dagger.hilt.android.internal.modules.ApplicationContextModule_ProvideCont
 import dagger.internal.DaggerGenerated;
 import dagger.internal.DoubleCheck;
 import dagger.internal.LazyClassKeyMap;
+import dagger.internal.MapBuilder;
 import dagger.internal.Preconditions;
 import dagger.internal.Provider;
 import dagger.internal.SetBuilder;
@@ -506,7 +522,7 @@ public final class DaggerAssistantApplication_HiltComponents_SingletonC {
       public T get() {
         switch (id) {
           case 0: // com.assistant.app.ui.AssistantViewModel
-          return (T) new AssistantViewModel(singletonCImpl.orchestratorEngineProvider.get(), singletonCImpl.approvalServiceProvider.get(), singletonCImpl.taskDao(), singletonCImpl.stepDao(), singletonCImpl.approvalDao(), singletonCImpl.auditDao(), singletonCImpl.auditVerifierProvider.get(), singletonCImpl.killSwitchProvider.get(), singletonCImpl.tinkVaultProvider.get());
+          return (T) new AssistantViewModel(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.orchestratorEngineProvider.get(), singletonCImpl.approvalServiceProvider.get(), singletonCImpl.taskDao(), singletonCImpl.stepDao(), singletonCImpl.approvalDao(), singletonCImpl.auditDao(), singletonCImpl.auditVerifierProvider.get(), singletonCImpl.killSwitchProvider.get(), singletonCImpl.tinkVaultProvider.get(), singletonCImpl.energyGovernorImplProvider.get(), singletonCImpl.usageStatsCollectorProvider.get(), singletonCImpl.sessioniserProvider.get(), singletonCImpl.dailyReportBuilderProvider.get());
 
           default: throw new AssertionError(id);
         }
@@ -581,6 +597,19 @@ public final class DaggerAssistantApplication_HiltComponents_SingletonC {
 
 
     }
+
+    @Override
+    public void injectAssistantNotificationListener(AssistantNotificationListener arg0) {
+      injectAssistantNotificationListener2(arg0);
+    }
+
+    @CanIgnoreReturnValue
+    private AssistantNotificationListener injectAssistantNotificationListener2(
+        AssistantNotificationListener instance) {
+      AssistantNotificationListener_MembersInjector.injectEventBus(instance, singletonCImpl.sensorEventBusProvider.get());
+      AssistantNotificationListener_MembersInjector.injectKillSwitch(instance, singletonCImpl.killSwitchProvider.get());
+      return instance;
+    }
   }
 
   private static final class SingletonCImpl extends AssistantApplication_HiltComponents.SingletonC {
@@ -588,19 +617,35 @@ public final class DaggerAssistantApplication_HiltComponents_SingletonC {
 
     private final SingletonCImpl singletonCImpl = this;
 
-    Provider<KeystoreKeyManager> keystoreKeyManagerProvider;
-
-    Provider<AssistantDatabase> provideDatabaseProvider;
-
-    Provider<ReminderWorker_AssistedFactory> reminderWorker_AssistedFactoryProvider;
-
-    Provider<AuditSigner> auditSignerProvider;
-
-    Provider<AuditAppender> auditAppenderProvider;
+    Provider<AndroidDeviceTelemetry> androidDeviceTelemetryProvider;
 
     Provider<TaskRegistry> taskRegistryProvider;
 
     Provider<KillSwitch> killSwitchProvider;
+
+    Provider<EnergyGovernorImpl> energyGovernorImplProvider;
+
+    Provider<KeystoreKeyManager> keystoreKeyManagerProvider;
+
+    Provider<AssistantDatabase> provideDatabaseProvider;
+
+    Provider<SensorEventBus> sensorEventBusProvider;
+
+    Provider<UsageStatsCollector> usageStatsCollectorProvider;
+
+    Provider<Sessioniser> sessioniserProvider;
+
+    Provider<DailyReportBuilder> dailyReportBuilderProvider;
+
+    Provider<DreamingWorker_AssistedFactory> dreamingWorker_AssistedFactoryProvider;
+
+    Provider<ReminderWorker_AssistedFactory> reminderWorker_AssistedFactoryProvider;
+
+    Provider<SessioniseWorker_AssistedFactory> sessioniseWorker_AssistedFactoryProvider;
+
+    Provider<AuditSigner> auditSignerProvider;
+
+    Provider<AuditAppender> auditAppenderProvider;
 
     Provider<OkHttpClient> provideOkHttpClientProvider;
 
@@ -638,6 +683,8 @@ public final class DaggerAssistantApplication_HiltComponents_SingletonC {
 
     Provider<TaskRecoveryManager> taskRecoveryManagerProvider;
 
+    Provider<GovernorWorkScheduler> governorWorkSchedulerProvider;
+
     Provider<AuditVerifier> auditVerifierProvider;
 
     SingletonCImpl(ApplicationContextModule applicationContextModuleParam) {
@@ -647,13 +694,33 @@ public final class DaggerAssistantApplication_HiltComponents_SingletonC {
 
     }
 
+    ActivityDao activityDao() {
+      return DataModule_ProvideActivityDaoFactory.provideActivityDao(provideDatabaseProvider.get());
+    }
+
+    AuditDao auditDao() {
+      return DataModule_ProvideAuditDaoFactory.provideAuditDao(provideDatabaseProvider.get());
+    }
+
+    ValueDao valueDao() {
+      return DataModule_ProvideValueDaoFactory.provideValueDao(provideDatabaseProvider.get());
+    }
+
     ReminderDao reminderDao() {
       return DataModule_ProvideReminderDaoFactory.provideReminderDao(provideDatabaseProvider.get());
     }
 
+    Map mapOfStringAndProviderOfWorkerAssistedFactoryOfBuilder() {
+      MapBuilder mapBuilder = MapBuilder.<String, javax.inject.Provider<WorkerAssistedFactory<? extends ListenableWorker>>>newMapBuilder(3);
+      mapBuilder.put("com.assistant.app.work.DreamingWorker", ((Provider) (dreamingWorker_AssistedFactoryProvider)));
+      mapBuilder.put("com.assistant.app.work.ReminderWorker", ((Provider) (reminderWorker_AssistedFactoryProvider)));
+      mapBuilder.put("com.assistant.app.work.SessioniseWorker", ((Provider) (sessioniseWorker_AssistedFactoryProvider)));
+      return mapBuilder.build();
+    }
+
     Map<String, javax.inject.Provider<WorkerAssistedFactory<? extends ListenableWorker>>> mapOfStringAndProviderOfWorkerAssistedFactoryOf(
         ) {
-      return Collections.<String, javax.inject.Provider<WorkerAssistedFactory<? extends ListenableWorker>>>singletonMap("com.assistant.app.work.ReminderWorker", ((Provider) (reminderWorker_AssistedFactoryProvider)));
+      return mapOfStringAndProviderOfWorkerAssistedFactoryOfBuilder();
     }
 
     HiltWorkerFactory hiltWorkerFactory() {
@@ -670,10 +737,6 @@ public final class DaggerAssistantApplication_HiltComponents_SingletonC {
 
     ApprovalDao approvalDao() {
       return DataModule_ProvideApprovalDaoFactory.provideApprovalDao(provideDatabaseProvider.get());
-    }
-
-    AuditDao auditDao() {
-      return DataModule_ProvideAuditDaoFactory.provideAuditDao(provideDatabaseProvider.get());
     }
 
     LlmUsageDao llmUsageDao() {
@@ -723,47 +786,52 @@ public final class DaggerAssistantApplication_HiltComponents_SingletonC {
       return setOfToolBuilder();
     }
 
-    ValueDao valueDao() {
-      return DataModule_ProvideValueDaoFactory.provideValueDao(provideDatabaseProvider.get());
-    }
-
     @SuppressWarnings("unchecked")
     private void initialize(final ApplicationContextModule applicationContextModuleParam) {
-      this.keystoreKeyManagerProvider = DoubleCheck.provider(new SwitchingProvider<KeystoreKeyManager>(singletonCImpl, 2));
-      this.provideDatabaseProvider = DoubleCheck.provider(new SwitchingProvider<AssistantDatabase>(singletonCImpl, 1));
-      this.reminderWorker_AssistedFactoryProvider = SingleCheck.provider(new SwitchingProvider<ReminderWorker_AssistedFactory>(singletonCImpl, 0));
-      this.auditSignerProvider = DoubleCheck.provider(new SwitchingProvider<AuditSigner>(singletonCImpl, 5));
-      this.auditAppenderProvider = DoubleCheck.provider(new SwitchingProvider<AuditAppender>(singletonCImpl, 4));
-      this.taskRegistryProvider = DoubleCheck.provider(new SwitchingProvider<TaskRegistry>(singletonCImpl, 12));
-      this.killSwitchProvider = DoubleCheck.provider(new SwitchingProvider<KillSwitch>(singletonCImpl, 11));
-      this.provideOkHttpClientProvider = DoubleCheck.provider(new SwitchingProvider<OkHttpClient>(singletonCImpl, 10));
-      this.provideKtorClientProvider = DoubleCheck.provider(new SwitchingProvider<HttpClient>(singletonCImpl, 9));
-      this.tinkVaultProvider = DoubleCheck.provider(new SwitchingProvider<TinkVault>(singletonCImpl, 13));
-      this.budgetTrackerProvider = DoubleCheck.provider(new SwitchingProvider<BudgetTracker>(singletonCImpl, 14));
-      this.cloudModelRouterProvider = DoubleCheck.provider(new SwitchingProvider<CloudModelRouter>(singletonCImpl, 8));
-      this.provideClockProvider = DoubleCheck.provider(new SwitchingProvider<Clock>(singletonCImpl, 15));
-      this.roomMemoryStoreProvider = DoubleCheck.provider(new SwitchingProvider<RoomMemoryStore>(singletonCImpl, 16));
-      this.workReminderSchedulerProvider = DoubleCheck.provider(new SwitchingProvider<WorkReminderScheduler>(singletonCImpl, 17));
-      this.planValidatorProvider = DoubleCheck.provider(new SwitchingProvider<PlanValidator>(singletonCImpl, 18));
-      this.plannerProvider = DoubleCheck.provider(new SwitchingProvider<Planner>(singletonCImpl, 7));
-      this.valueStoreProvider = DoubleCheck.provider(new SwitchingProvider<ValueStore>(singletonCImpl, 20));
-      this.argResolverProvider = DoubleCheck.provider(new SwitchingProvider<ArgResolver>(singletonCImpl, 19));
-      this.policyGateProvider = DoubleCheck.provider(new SwitchingProvider<PolicyGate>(singletonCImpl, 21));
-      this.approvalServiceProvider = DoubleCheck.provider(new SwitchingProvider<ApprovalService>(singletonCImpl, 22));
-      this.quarantinedReaderProvider = DoubleCheck.provider(new SwitchingProvider<QuarantinedReader>(singletonCImpl, 23));
-      this.rendererProvider = DoubleCheck.provider(new SwitchingProvider<Renderer>(singletonCImpl, 24));
-      this.orchestratorEngineProvider = DoubleCheck.provider(new SwitchingProvider<OrchestratorEngine>(singletonCImpl, 6));
-      this.taskRecoveryManagerProvider = DoubleCheck.provider(new SwitchingProvider<TaskRecoveryManager>(singletonCImpl, 3));
+      this.androidDeviceTelemetryProvider = DoubleCheck.provider(new SwitchingProvider<AndroidDeviceTelemetry>(singletonCImpl, 2));
+      this.taskRegistryProvider = DoubleCheck.provider(new SwitchingProvider<TaskRegistry>(singletonCImpl, 4));
+      this.killSwitchProvider = DoubleCheck.provider(new SwitchingProvider<KillSwitch>(singletonCImpl, 3));
+      this.energyGovernorImplProvider = DoubleCheck.provider(new SwitchingProvider<EnergyGovernorImpl>(singletonCImpl, 1));
+      this.keystoreKeyManagerProvider = DoubleCheck.provider(new SwitchingProvider<KeystoreKeyManager>(singletonCImpl, 7));
+      this.provideDatabaseProvider = DoubleCheck.provider(new SwitchingProvider<AssistantDatabase>(singletonCImpl, 6));
+      this.sensorEventBusProvider = DoubleCheck.provider(new SwitchingProvider<SensorEventBus>(singletonCImpl, 8));
+      this.usageStatsCollectorProvider = DoubleCheck.provider(new SwitchingProvider<UsageStatsCollector>(singletonCImpl, 5));
+      this.sessioniserProvider = DoubleCheck.provider(new SwitchingProvider<Sessioniser>(singletonCImpl, 9));
+      this.dailyReportBuilderProvider = DoubleCheck.provider(new SwitchingProvider<DailyReportBuilder>(singletonCImpl, 10));
+      this.dreamingWorker_AssistedFactoryProvider = SingleCheck.provider(new SwitchingProvider<DreamingWorker_AssistedFactory>(singletonCImpl, 0));
+      this.reminderWorker_AssistedFactoryProvider = SingleCheck.provider(new SwitchingProvider<ReminderWorker_AssistedFactory>(singletonCImpl, 11));
+      this.sessioniseWorker_AssistedFactoryProvider = SingleCheck.provider(new SwitchingProvider<SessioniseWorker_AssistedFactory>(singletonCImpl, 12));
+      this.auditSignerProvider = DoubleCheck.provider(new SwitchingProvider<AuditSigner>(singletonCImpl, 15));
+      this.auditAppenderProvider = DoubleCheck.provider(new SwitchingProvider<AuditAppender>(singletonCImpl, 14));
+      this.provideOkHttpClientProvider = DoubleCheck.provider(new SwitchingProvider<OkHttpClient>(singletonCImpl, 20));
+      this.provideKtorClientProvider = DoubleCheck.provider(new SwitchingProvider<HttpClient>(singletonCImpl, 19));
+      this.tinkVaultProvider = DoubleCheck.provider(new SwitchingProvider<TinkVault>(singletonCImpl, 21));
+      this.budgetTrackerProvider = DoubleCheck.provider(new SwitchingProvider<BudgetTracker>(singletonCImpl, 22));
+      this.cloudModelRouterProvider = DoubleCheck.provider(new SwitchingProvider<CloudModelRouter>(singletonCImpl, 18));
+      this.provideClockProvider = DoubleCheck.provider(new SwitchingProvider<Clock>(singletonCImpl, 23));
+      this.roomMemoryStoreProvider = DoubleCheck.provider(new SwitchingProvider<RoomMemoryStore>(singletonCImpl, 24));
+      this.workReminderSchedulerProvider = DoubleCheck.provider(new SwitchingProvider<WorkReminderScheduler>(singletonCImpl, 25));
+      this.planValidatorProvider = DoubleCheck.provider(new SwitchingProvider<PlanValidator>(singletonCImpl, 26));
+      this.plannerProvider = DoubleCheck.provider(new SwitchingProvider<Planner>(singletonCImpl, 17));
     }
 
     @SuppressWarnings("unchecked")
     private void initialize2(final ApplicationContextModule applicationContextModuleParam) {
-      this.auditVerifierProvider = DoubleCheck.provider(new SwitchingProvider<AuditVerifier>(singletonCImpl, 25));
+      this.valueStoreProvider = DoubleCheck.provider(new SwitchingProvider<ValueStore>(singletonCImpl, 28));
+      this.argResolverProvider = DoubleCheck.provider(new SwitchingProvider<ArgResolver>(singletonCImpl, 27));
+      this.policyGateProvider = DoubleCheck.provider(new SwitchingProvider<PolicyGate>(singletonCImpl, 29));
+      this.approvalServiceProvider = DoubleCheck.provider(new SwitchingProvider<ApprovalService>(singletonCImpl, 30));
+      this.quarantinedReaderProvider = DoubleCheck.provider(new SwitchingProvider<QuarantinedReader>(singletonCImpl, 31));
+      this.rendererProvider = DoubleCheck.provider(new SwitchingProvider<Renderer>(singletonCImpl, 32));
+      this.orchestratorEngineProvider = DoubleCheck.provider(new SwitchingProvider<OrchestratorEngine>(singletonCImpl, 16));
+      this.taskRecoveryManagerProvider = DoubleCheck.provider(new SwitchingProvider<TaskRecoveryManager>(singletonCImpl, 13));
+      this.governorWorkSchedulerProvider = DoubleCheck.provider(new SwitchingProvider<GovernorWorkScheduler>(singletonCImpl, 33));
+      this.auditVerifierProvider = DoubleCheck.provider(new SwitchingProvider<AuditVerifier>(singletonCImpl, 34));
     }
 
     @Override
-    public void injectAssistantApplication(AssistantApplication arg0) {
-      injectAssistantApplication2(arg0);
+    public void injectAssistantApplication(AssistantApplication assistantApplication) {
+      injectAssistantApplication2(assistantApplication);
     }
 
     @Override
@@ -785,6 +853,7 @@ public final class DaggerAssistantApplication_HiltComponents_SingletonC {
     private AssistantApplication injectAssistantApplication2(AssistantApplication instance) {
       AssistantApplication_MembersInjector.injectWorkerFactory(instance, hiltWorkerFactory());
       AssistantApplication_MembersInjector.injectRecoveryManager(instance, taskRecoveryManagerProvider.get());
+      AssistantApplication_MembersInjector.injectGovernorWorkScheduler(instance, governorWorkSchedulerProvider.get());
       return instance;
     }
 
@@ -802,87 +871,124 @@ public final class DaggerAssistantApplication_HiltComponents_SingletonC {
       @SuppressWarnings("unchecked")
       public T get() {
         switch (id) {
-          case 0: // com.assistant.app.work.ReminderWorker_AssistedFactory
-          return (T) new ReminderWorker_AssistedFactory() {
+          case 0: // com.assistant.app.work.DreamingWorker_AssistedFactory
+          return (T) new DreamingWorker_AssistedFactory() {
             @Override
-            public ReminderWorker create(Context context, WorkerParameters params) {
-              return new ReminderWorker(context, params, singletonCImpl.reminderDao());
+            public DreamingWorker create(Context context, WorkerParameters params) {
+              return new DreamingWorker(context, params, singletonCImpl.energyGovernorImplProvider.get(), singletonCImpl.usageStatsCollectorProvider.get(), singletonCImpl.sessioniserProvider.get(), singletonCImpl.dailyReportBuilderProvider.get());
             }
           };
 
-          case 1: // com.assistant.core.data.db.AssistantDatabase
-          return (T) DataModule_ProvideDatabaseFactory.provideDatabase(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.keystoreKeyManagerProvider.get());
+          case 1: // com.assistant.governor.EnergyGovernorImpl
+          return (T) new EnergyGovernorImpl(singletonCImpl.androidDeviceTelemetryProvider.get(), singletonCImpl.killSwitchProvider.get());
 
-          case 2: // com.assistant.core.security.KeystoreKeyManager
-          return (T) new KeystoreKeyManager(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
+          case 2: // com.assistant.governor.AndroidDeviceTelemetry
+          return (T) new AndroidDeviceTelemetry(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
 
-          case 3: // com.assistant.orchestrator.TaskRecoveryManager
-          return (T) new TaskRecoveryManager(singletonCImpl.taskDao(), singletonCImpl.stepDao(), singletonCImpl.approvalDao(), singletonCImpl.auditAppenderProvider.get(), singletonCImpl.orchestratorEngineProvider.get(), singletonCImpl.setOfTool());
-
-          case 4: // com.assistant.core.data.audit.AuditAppender
-          return (T) new AuditAppender(singletonCImpl.auditDao(), singletonCImpl.auditSignerProvider.get());
-
-          case 5: // com.assistant.core.security.AuditSigner
-          return (T) new AuditSigner(singletonCImpl.keystoreKeyManagerProvider.get());
-
-          case 6: // com.assistant.orchestrator.OrchestratorEngine
-          return (T) new OrchestratorEngine(singletonCImpl.provideDatabaseProvider.get(), singletonCImpl.plannerProvider.get(), singletonCImpl.argResolverProvider.get(), singletonCImpl.policyGateProvider.get(), singletonCImpl.approvalServiceProvider.get(), singletonCImpl.valueStoreProvider.get(), singletonCImpl.auditAppenderProvider.get(), singletonCImpl.quarantinedReaderProvider.get(), singletonCImpl.rendererProvider.get(), singletonCImpl.killSwitchProvider.get(), singletonCImpl.taskRegistryProvider.get(), singletonCImpl.tinkVaultProvider.get(), singletonCImpl.setOfTool());
-
-          case 7: // com.assistant.orchestrator.Planner
-          return (T) new Planner(singletonCImpl.cloudModelRouterProvider.get(), singletonCImpl.setOfTool(), singletonCImpl.planValidatorProvider.get());
-
-          case 8: // com.assistant.brain.cloud.CloudModelRouter
-          return (T) new CloudModelRouter(singletonCImpl.provideKtorClientProvider.get(), singletonCImpl.tinkVaultProvider.get(), singletonCImpl.killSwitchProvider.get(), singletonCImpl.budgetTrackerProvider.get());
-
-          case 9: // io.ktor.client.HttpClient
-          return (T) CloudNetworkModule_ProvideKtorClientFactory.provideKtorClient(singletonCImpl.provideOkHttpClientProvider.get());
-
-          case 10: // okhttp3.OkHttpClient
-          return (T) CloudNetworkModule_ProvideOkHttpClientFactory.provideOkHttpClient(singletonCImpl.killSwitchProvider.get());
-
-          case 11: // com.assistant.core.security.KillSwitch
+          case 3: // com.assistant.core.security.KillSwitch
           return (T) new KillSwitch(singletonCImpl.taskRegistryProvider.get());
 
-          case 12: // com.assistant.core.security.TaskRegistry
+          case 4: // com.assistant.core.security.TaskRegistry
           return (T) new TaskRegistry();
 
-          case 13: // com.assistant.core.security.TinkVault
+          case 5: // com.assistant.senses.UsageStatsCollector
+          return (T) new UsageStatsCollector(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.activityDao(), singletonCImpl.sensorEventBusProvider.get());
+
+          case 6: // com.assistant.core.data.db.AssistantDatabase
+          return (T) DataModule_ProvideDatabaseFactory.provideDatabase(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.keystoreKeyManagerProvider.get());
+
+          case 7: // com.assistant.core.security.KeystoreKeyManager
+          return (T) new KeystoreKeyManager(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
+
+          case 8: // com.assistant.senses.SensorEventBus
+          return (T) new SensorEventBus(singletonCImpl.activityDao());
+
+          case 9: // com.assistant.reports.Sessioniser
+          return (T) new Sessioniser(singletonCImpl.provideDatabaseProvider.get(), singletonCImpl.activityDao());
+
+          case 10: // com.assistant.reports.DailyReportBuilder
+          return (T) new DailyReportBuilder(singletonCImpl.activityDao(), singletonCImpl.auditDao(), singletonCImpl.valueDao());
+
+          case 11: // com.assistant.app.work.ReminderWorker_AssistedFactory
+          return (T) new ReminderWorker_AssistedFactory() {
+            @Override
+            public ReminderWorker create(Context context2, WorkerParameters params2) {
+              return new ReminderWorker(context2, params2, singletonCImpl.reminderDao());
+            }
+          };
+
+          case 12: // com.assistant.app.work.SessioniseWorker_AssistedFactory
+          return (T) new SessioniseWorker_AssistedFactory() {
+            @Override
+            public SessioniseWorker create(Context context3, WorkerParameters params3) {
+              return new SessioniseWorker(context3, params3, singletonCImpl.energyGovernorImplProvider.get(), singletonCImpl.usageStatsCollectorProvider.get(), singletonCImpl.sessioniserProvider.get(), singletonCImpl.dailyReportBuilderProvider.get());
+            }
+          };
+
+          case 13: // com.assistant.orchestrator.TaskRecoveryManager
+          return (T) new TaskRecoveryManager(singletonCImpl.taskDao(), singletonCImpl.stepDao(), singletonCImpl.approvalDao(), singletonCImpl.auditAppenderProvider.get(), singletonCImpl.orchestratorEngineProvider.get(), singletonCImpl.setOfTool());
+
+          case 14: // com.assistant.core.data.audit.AuditAppender
+          return (T) new AuditAppender(singletonCImpl.auditDao(), singletonCImpl.auditSignerProvider.get());
+
+          case 15: // com.assistant.core.security.AuditSigner
+          return (T) new AuditSigner(singletonCImpl.keystoreKeyManagerProvider.get());
+
+          case 16: // com.assistant.orchestrator.OrchestratorEngine
+          return (T) new OrchestratorEngine(singletonCImpl.provideDatabaseProvider.get(), singletonCImpl.plannerProvider.get(), singletonCImpl.argResolverProvider.get(), singletonCImpl.policyGateProvider.get(), singletonCImpl.approvalServiceProvider.get(), singletonCImpl.valueStoreProvider.get(), singletonCImpl.auditAppenderProvider.get(), singletonCImpl.quarantinedReaderProvider.get(), singletonCImpl.rendererProvider.get(), singletonCImpl.killSwitchProvider.get(), singletonCImpl.taskRegistryProvider.get(), singletonCImpl.tinkVaultProvider.get(), singletonCImpl.setOfTool());
+
+          case 17: // com.assistant.orchestrator.Planner
+          return (T) new Planner(singletonCImpl.cloudModelRouterProvider.get(), singletonCImpl.setOfTool(), singletonCImpl.planValidatorProvider.get());
+
+          case 18: // com.assistant.brain.cloud.CloudModelRouter
+          return (T) new CloudModelRouter(singletonCImpl.provideKtorClientProvider.get(), singletonCImpl.tinkVaultProvider.get(), singletonCImpl.killSwitchProvider.get(), singletonCImpl.budgetTrackerProvider.get());
+
+          case 19: // io.ktor.client.HttpClient
+          return (T) CloudNetworkModule_ProvideKtorClientFactory.provideKtorClient(singletonCImpl.provideOkHttpClientProvider.get());
+
+          case 20: // okhttp3.OkHttpClient
+          return (T) CloudNetworkModule_ProvideOkHttpClientFactory.provideOkHttpClient(singletonCImpl.killSwitchProvider.get());
+
+          case 21: // com.assistant.core.security.TinkVault
           return (T) new TinkVault(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
 
-          case 14: // com.assistant.brain.cloud.BudgetTracker
+          case 22: // com.assistant.brain.cloud.BudgetTracker
           return (T) new BudgetTracker(singletonCImpl.llmUsageDao(), singletonCImpl.tinkVaultProvider.get());
 
-          case 15: // java.time.Clock
+          case 23: // java.time.Clock
           return (T) HandsProvidesModule_ProvideClockFactory.provideClock();
 
-          case 16: // com.assistant.core.data.repo.RoomMemoryStore
+          case 24: // com.assistant.core.data.repo.RoomMemoryStore
           return (T) new RoomMemoryStore(singletonCImpl.memoryDao());
 
-          case 17: // com.assistant.app.work.WorkReminderScheduler
+          case 25: // com.assistant.app.work.WorkReminderScheduler
           return (T) new WorkReminderScheduler(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
 
-          case 18: // com.assistant.orchestrator.PlanValidator
+          case 26: // com.assistant.orchestrator.PlanValidator
           return (T) new PlanValidator(singletonCImpl.setOfTool());
 
-          case 19: // com.assistant.orchestrator.ArgResolver
+          case 27: // com.assistant.orchestrator.ArgResolver
           return (T) new ArgResolver(singletonCImpl.valueStoreProvider.get());
 
-          case 20: // com.assistant.core.data.repo.ValueStore
+          case 28: // com.assistant.core.data.repo.ValueStore
           return (T) new ValueStore(singletonCImpl.valueDao());
 
-          case 21: // com.assistant.orchestrator.PolicyGate
+          case 29: // com.assistant.orchestrator.PolicyGate
           return (T) new PolicyGate();
 
-          case 22: // com.assistant.orchestrator.ApprovalService
+          case 30: // com.assistant.orchestrator.ApprovalService
           return (T) new ApprovalService(singletonCImpl.approvalDao(), singletonCImpl.stepDao(), singletonCImpl.taskDao(), singletonCImpl.auditAppenderProvider.get(), singletonCImpl.auditSignerProvider.get());
 
-          case 23: // com.assistant.orchestrator.QuarantinedReader
+          case 31: // com.assistant.orchestrator.QuarantinedReader
           return (T) new QuarantinedReader(singletonCImpl.cloudModelRouterProvider.get());
 
-          case 24: // com.assistant.orchestrator.Renderer
+          case 32: // com.assistant.orchestrator.Renderer
           return (T) new Renderer(singletonCImpl.cloudModelRouterProvider.get());
 
-          case 25: // com.assistant.core.data.audit.AuditVerifier
+          case 33: // com.assistant.app.work.GovernorWorkScheduler
+          return (T) new GovernorWorkScheduler(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
+
+          case 34: // com.assistant.core.data.audit.AuditVerifier
           return (T) new AuditVerifier(singletonCImpl.auditDao(), singletonCImpl.auditSignerProvider.get());
 
           default: throw new AssertionError(id);

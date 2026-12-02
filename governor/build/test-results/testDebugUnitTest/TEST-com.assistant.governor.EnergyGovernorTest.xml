@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.assistant.governor.EnergyGovernorTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-02T17:43:41.889Z" hostname="NEVAIGNISIS" time="0.072">
+  <properties/>
+  <testcase name="kill switch blocks all work and forces DEEP_SLEEP" classname="com.assistant.governor.EnergyGovernorTest" time="0.062"/>
+  <testcase name="charging with screen off enters DREAMING and allows CONSOLIDATION" classname="com.assistant.governor.EnergyGovernorTest" time="0.001"/>
+  <testcase name="thermal throttling blocks background work" classname="com.assistant.governor.EnergyGovernorTest" time="0.0"/>
+  <testcase name="battery under 20 percent blocks scheduled jobs unless charging" classname="com.assistant.governor.EnergyGovernorTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
